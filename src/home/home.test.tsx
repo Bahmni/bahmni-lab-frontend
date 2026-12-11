@@ -14,7 +14,7 @@ import {of} from 'rxjs'
 import {MemoryRouter} from 'react-router-dom'
 import {SWRConfig} from 'swr'
 import {
-  auditLogGlobalPropertyURL,
+  appSettingsURL,
   auditLogURL,
   activePatientWithLabOrdersURL,
   getPayloadForUserLogin,
@@ -24,6 +24,10 @@ import {mockUser} from '../__mocks__/mockUser'
 import Home from './home'
 
 const mockLocationUuid = 'location-uuid-123'
+
+const auditLogSettings = (enabled: boolean) => ({
+  data: [{property: 'bahmni.enableAuditLog', value: String(enabled)}],
+})
 
 const mockUserObservable = of(mockUser)
 
@@ -40,7 +44,7 @@ jest.mock('@openmrs/esm-framework', () => ({
 }))
 describe('home page', () => {
   let mockedOpenmrsFetch = openmrsFetch as jest.Mock
-  mockedOpenmrsFetch.mockReturnValueOnce({data: true})
+  mockedOpenmrsFetch.mockReturnValueOnce(auditLogSettings(true))
   it('should show home page', () => {
     render(
       <SWRConfig value={{provider: () => new Map()}}>
@@ -68,7 +72,7 @@ describe('home page - Auditing', () => {
   })
 
   it('should update audit logs when user enters lab lite', async () => {
-    mockedOpenmrsFetch.mockReturnValueOnce({data: true})
+    mockedOpenmrsFetch.mockReturnValueOnce(auditLogSettings(true))
 
     render(
       <SWRConfig value={{provider: () => new Map()}}>
@@ -79,12 +83,12 @@ describe('home page - Auditing', () => {
 
     const auditMessagePayload = getPayloadForUserLogin(mockUser.username)
 
-    verifyApiCall(auditLogGlobalPropertyURL, 'GET')
+    verifyApiCall(appSettingsURL('commons'), 'GET')
     verifyApiCall(auditLogURL, 'POST', JSON.stringify(auditMessagePayload))
   })
 
   it('should not update audit logs when audit log property is disabled', async () => {
-    mockedOpenmrsFetch.mockReturnValueOnce({data: false})
+    mockedOpenmrsFetch.mockReturnValueOnce(auditLogSettings(false))
 
     render(
       <SWRConfig value={{provider: () => new Map()}}>
@@ -94,7 +98,7 @@ describe('home page - Auditing', () => {
 
     await waitFor(() => expect(mockedOpenmrsFetch).toBeCalledTimes(2))
 
-    verifyApiCall(auditLogGlobalPropertyURL, 'GET')
+    verifyApiCall(appSettingsURL('commons'), 'GET')
   })
 })
 
@@ -110,12 +114,14 @@ describe('home page - Active Patient List', () => {
   })
 
   it('should show active patient list when patients with lab orders exist', async () => {
-    mockedOpenmrsFetch.mockReturnValueOnce({data: false}).mockReturnValueOnce({
-      data: [
-        {name: 'John Doe', identifier: 'GAN123', uuid: 'patient-uuid-1'},
-        {name: 'Jane Smith', identifier: 'GAN124', uuid: 'patient-uuid-2'},
-      ],
-    })
+    mockedOpenmrsFetch
+      .mockReturnValueOnce(auditLogSettings(false))
+      .mockReturnValueOnce({
+        data: [
+          {name: 'John Doe', identifier: 'GAN123', uuid: 'patient-uuid-1'},
+          {name: 'Jane Smith', identifier: 'GAN124', uuid: 'patient-uuid-2'},
+        ],
+      })
 
     render(
       <MemoryRouter>
@@ -136,7 +142,7 @@ describe('home page - Active Patient List', () => {
 
   it('should show no patients found when there are no active patients with lab orders', async () => {
     mockedOpenmrsFetch
-      .mockReturnValueOnce({data: false})
+      .mockReturnValueOnce(auditLogSettings(false))
       .mockReturnValueOnce({data: []})
 
     render(
