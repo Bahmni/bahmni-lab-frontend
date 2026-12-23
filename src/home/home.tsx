@@ -22,10 +22,11 @@ import {Link} from 'react-router-dom'
 import useSWR from 'swr'
 import BahmniLogo from '../assets/bahmniLogoFull.png'
 import {
-  auditLogGlobalPropertyURL,
+  appSettingsURL,
   auditLogURL,
   swrOptions,
   fetcher,
+  getAppSettingValue,
   getPayloadForUserLogin,
   postApiCall,
   activePatientWithLabOrdersURL,
@@ -38,17 +39,21 @@ import {
   labAppNamespace,
 } from '../utils/constants'
 import classes from './home.scss'
-interface AuditLogResponse {
-  data: boolean
+interface AppSettingsResponse {
+  data: Array<{property: string; value: string}>
 }
 const Home = () => {
   const {t} = useTranslation(labAppNamespace)
   const [loggedInUser, setLoggedInUser] = useState<LoggedInUser | null>(null)
 
-  let {data: auditLogEnabledResponse, error: auditLogResponseError} = useSWR<
-    AuditLogResponse,
+  let {data: appSettingsResponse, error: appSettingsError} = useSWR<
+    AppSettingsResponse,
     Error
-  >(auditLogGlobalPropertyURL, fetcher, swrOptions)
+  >(appSettingsURL('commons'), fetcher, swrOptions)
+
+  const auditLogEnabled =
+    getAppSettingValue(appSettingsResponse?.data, 'bahmni.enableAuditLog') ===
+    'true'
 
   useEffect(() => {
     const subscription = getCurrentUser({
@@ -58,14 +63,14 @@ const Home = () => {
   }, [])
 
   useEffect(() => {
-    if (auditLogEnabledResponse?.data && loggedInUser) {
+    if (auditLogEnabled && loggedInUser) {
       const ac = new AbortController()
       const auditMessagePayload = getPayloadForUserLogin(loggedInUser.username)
       postApiCall(auditLogURL, auditMessagePayload, ac)
       localStorage.setItem(loggedInUserKey, loggedInUser.username)
       localStorage.setItem(isAuditLogEnabledKey, 'true')
     }
-  }, [auditLogEnabledResponse, loggedInUser])
+  }, [auditLogEnabled, loggedInUser])
 
   const getLocationFromCookie = () => {
     try {

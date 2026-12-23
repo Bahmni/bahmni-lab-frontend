@@ -43,8 +43,17 @@ export const getUpdateFulfillerStatusURL = (orderId: string) =>
 
 export const auditLogURL = '/ws/rest/v1/auditlog'
 
-export const auditLogGlobalPropertyURL =
-  '/ws/rest/v1/bahmnicore/sql/globalproperty?property=bahmni.enableAuditLog'
+// Module-scoped, allow-listed settings endpoint. Returns [{ property, value }].
+export const appSettingsURL = (module: string) =>
+  `/ws/rest/v1/bahmni/app/setting?module=${module}`
+
+export const getAppSettingValue = (
+  settings: Array<{property: string; value: string}> | undefined,
+  property: string,
+): string | undefined =>
+  Array.isArray(settings)
+    ? settings.find(setting => setting.property === property)?.value
+    : undefined
 
 export const configUrl = '/../bahmni_config/openmrs/apps/registration/app.json'
 export const activePatientWithLabOrdersURL = (locationUuid: string) =>
